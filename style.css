@@ -21,9 +21,10 @@ header{position:sticky; top:0; z-index:9; padding:14px 16px 10px; background:var
 .logo span{color:var(--accent);}
 .logo-img{height:30px; width:auto; display:block;}
 .logo-darkimg{display:none;}
-.splash{position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; background:var(--bg); transition:opacity .35s ease;}
+.splash{position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg); transition:opacity .5s ease;}
 .splash.done{opacity:0; pointer-events:none;}
 .splash .logo-img{height:56px; width:auto;}
+.splash-tag{margin-top:14px; color:var(--muted); font-size:15px; font-weight:600; text-align:center; padding:0 24px;}
 .splash .logo-lightimg{display:none;}
 .splash .logo-darkimg{display:block;}
 @media (prefers-color-scheme: light){
