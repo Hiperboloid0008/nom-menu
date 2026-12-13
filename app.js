@@ -34,6 +34,30 @@
   } catch (e) {}
   const T = function () { return I18N[LANG]; };
 
+  const themeBtn = document.getElementById("themeBtn");
+  let THEME = "";
+  try { THEME = localStorage.getItem("nom_theme") || ""; } catch (e) {}
+  function sysLight() { return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches; }
+  function resolvedTheme() {
+    if (THEME === "light" || THEME === "dark") return THEME;
+    return sysLight() ? "light" : "dark";
+  }
+  function applyTheme() {
+    const cur = resolvedTheme();
+    document.body.classList.toggle("theme-light", cur === "light");
+    document.body.classList.toggle("theme-dark", cur === "dark");
+    if (themeBtn) themeBtn.textContent = cur === "light" ? "🌙" : "☀️";
+  }
+  if (themeBtn) themeBtn.onclick = function () {
+    THEME = resolvedTheme() === "light" ? "dark" : "light";
+    try { localStorage.setItem("nom_theme", THEME); } catch (e) {}
+    applyTheme();
+  };
+  try {
+    window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", function () { if (!THEME) applyTheme(); });
+  } catch (e) {}
+  applyTheme();
+
   const P = {};
   DATA.products.forEach(function (p) { P[p.id] = p; });
   const CATS = Object.keys(DATA.categories);
