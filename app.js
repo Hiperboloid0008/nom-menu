@@ -9,6 +9,7 @@
       empty: "Корзина пуста", in_cart: "Добавлено ✅",
       sent: "Заказ отправлен в бота ✅ Открой чат — выбери слот доставки.",
       copy_hint: "Скопируй заказ и отправь боту в чат:",
+      send_fail: "Заказ не отправился автоматически. Я скопировал его в буфер обмена — открой приложение заново через кнопку «Меню NOM» в чате с ботом.",
       open_bot: "Открыть бота", stock_left: "осталось",
     },
     en: {
@@ -18,6 +19,7 @@
       empty: "Cart is empty", in_cart: "Added ✅",
       sent: "Order sent to the bot ✅ Open the chat — pick a delivery slot.",
       copy_hint: "Copy your order and send it to the bot:",
+      send_fail: "The order was not sent automatically. I copied it to the clipboard — reopen the app via the «Меню NOM» button in the bot chat.",
       open_bot: "Open the bot", stock_left: "left",
     },
   };
@@ -75,6 +77,12 @@
   let SEL = {};
   let CART = {};
   try { CART = JSON.parse(localStorage.getItem("nom_cart") || "{}"); } catch (e) {}
+  try {
+    if (localStorage.getItem("nom_pending_order")) {
+      CART = {};
+      localStorage.removeItem("nom_pending_order");
+    }
+  } catch (e) {}
   function saveCart() { try { localStorage.setItem("nom_cart", JSON.stringify(CART)); } catch (e) {} }
   function cartKey(pid, sel) {
     return pid + "|" + Object.keys(sel).sort().map(function (g) { return g + ":" + sel[g]; }).join(",");
@@ -283,25 +291,32 @@
     return lines.join("\n") + "\nИтого: " + cartTotal() + " ₽";
   }
 
+  function openBot() {
+    if (tg && typeof tg.openTelegramLink === "function") { tg.openTelegramLink("https://t.me/nom_dorm_bot"); }
+    else { window.open("https://t.me/nom_dorm_bot", "_blank"); }
+  }
   function checkout() {
     if (cartCount() <= 0) { toast(T().empty); return; }
     const items = Object.values(CART).map(function (l) { return { pid: l.pid, sel: l.sel, qty: l.qty }; });
     const payload = { type: "nom_order", items: items, total: cartTotal(), lang: LANG };
     if (tg && typeof tg.sendData === "function") {
-      try {
-        tg.sendData(JSON.stringify(payload));
-        CART = {};
-        saveCart();
-        refreshBar();
-        return;
-      } catch (e) {}
+      try { localStorage.setItem("nom_pending_order", JSON.stringify(payload)); } catch (e) {}
+      try { tg.sendData(JSON.stringify(payload)); } catch (e) {}
+      setTimeout(function () {
+        try { localStorage.removeItem("nom_pending_order"); } catch (e) {}
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(orderText()).catch(function () {});
+        }
+        toast(T().send_fail);
+        openBot();
+      }, 1500);
+      return;
     }
-    const text = T().copy_hint + "\n\n" + orderText();
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).catch(function () {});
+      navigator.clipboard.writeText(orderText()).catch(function () {});
     }
-    toast(text);
-    window.open("https://t.me/nom_dorm_bot", "_blank");
+    toast(T().copy_hint);
+    openBot();
   }
 
   function applyLang() {
